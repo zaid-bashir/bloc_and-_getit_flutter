@@ -1,6 +1,6 @@
-import 'package:bloc_getit_demo/Bloc/counter_bloc.dart';
-import 'package:bloc_getit_demo/Bloc/counter_event.dart';
-import 'package:bloc_getit_demo/Bloc/counter_state.dart';
+import 'package:bloc_getit_demo/Bloc/login_bloc.dart';
+import 'package:bloc_getit_demo/Bloc/login_event.dart';
+import 'package:bloc_getit_demo/Bloc/login_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -14,61 +14,80 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'BLOC & GETIT',
+      title: 'BLOC LOGIN',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
       ),
-      home: BlocProvider(create: (_) => CounterBloc(), child: const HomePage()),
+      home: BlocProvider(create: (context) {
+        return LoginBloc();
+      }, child: LoginPage()),
     );
   }
 }
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
+class LoginPage extends StatelessWidget {
+  LoginPage({super.key});
+  TextEditingController userNameController = TextEditingController();
+  TextEditingController passwordController = TextEditingController();
   @override
   Widget build(BuildContext context) {
-
-    final blocState = BlocProvider.of<CounterBloc>(context);
-
+    final bloc = BlocProvider.of<LoginBloc>(context);
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text("BLOC & GETIT"),
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Text('You have pushed the button this many times:'),
-            BlocBuilder<CounterBloc, CounterState>(
-              builder: (context, state) {
-                return state.counter == 0 ? const Text('Welcome') : Text(
-                  '${state.counter}',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                );
-              },
-            ),
-          ],
+      appBar: AppBar(title: Text('Login Using Bloc')),
+      body: BlocListener<LoginBloc, LoginState>(
+        listener: (context, state) {
+          if (state is LoginFailure) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text('Failed to Login')));
+          } else if (state is LoginSuccess) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text('Successfully Login')));
+          }
+        },
+        child: BlocBuilder<LoginBloc, LoginState>(
+          builder: (context, state) {
+            return Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextField(
+                    controller: userNameController,
+                    decoration: InputDecoration(
+                      hintText: 'UserName',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 10),
+                  TextField(
+                    controller: passwordController,
+                    decoration: InputDecoration(
+                      hintText: 'Password',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 10),
+                  state is Loading
+                      ? const CircularProgressIndicator()
+                      : ElevatedButton(
+                          onPressed: () {
+                            bloc.add(
+                              ButtonPressed(
+                                userName: userNameController.text,
+                                password: passwordController.text,
+                              ),
+                            );
+                          },
+                          child: Text('Login'),
+                        ),
+                ],
+              ),
+            );
+          },
         ),
-      ),
-      floatingActionButton: Row(
-        children: [
-          FloatingActionButton(
-            onPressed: () {
-              blocState.add(Decrement());
-            },
-            tooltip: 'Decrement',
-            child: const Icon(Icons.remove),
-          ),
-          FloatingActionButton(
-            onPressed: () {
-              blocState.add(Increment());
-            },
-            tooltip: 'Increment',
-            child: const Icon(Icons.add),
-          ),
-        ],
       ),
     );
   }
